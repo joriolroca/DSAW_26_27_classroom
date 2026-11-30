@@ -723,6 +723,18 @@ class Usuari(models.Model):
 
 > **`__str__()`** és equivalent al `toString()` de Java. Defineix com es mostra un objecte quan es converteix a text (al panel d'administració, a la consola...).
 
+> **Mostrar el text d'un camp amb `choices`:** a la base de dades es desa el valor (`'alumne'`), no el text que es mostra (`'Alumne'`). Per obtenir el text, Django crea automàticament el mètode `get_<camp>_display()` per a cada camp amb `choices`.
+
+```python
+usuari.rol                  # 'alumne'
+usuari.get_rol_display()    # 'Alumne'
+```
+
+```html
+<!-- A la plantilla s'escriu sense parèntesis -->
+<p>Rol: {{ usuari.get_rol_display }}</p>
+```
+
 ### Tipus de camps principals
 
 | Camp | Equivalent Java | Descripció |
