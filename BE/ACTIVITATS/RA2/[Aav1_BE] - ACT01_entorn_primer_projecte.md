@@ -394,7 +394,7 @@ python manage.py migrate
 ```
 ---
 
-> **Cal que el projecte funcioni a qualsevol ordinador** Un cop teniu el projecte en marxa, podeu empaquetar-lo amb Docker per compartir-lo sense que l'altra persona hagi d'instal·lar Python, crear entorns virtuals ni configurar PostgreSQL. → [Desplegament amb Docker — Portabilitat del projecte](desplegament.md)
+> **[OPCIONAL]**:**Cal que el projecte funcioni a qualsevol ordinador** Un cop teniu el projecte en marxa, podeu empaquetar-lo amb Docker per compartir-lo sense que l'altra persona hagi d'instal·lar Python, crear entorns virtuals ni configurar PostgreSQL. → [Desplegament amb Docker — Portabilitat del projecte](desplegament.md)
 
 ---
 
