@@ -133,6 +133,7 @@ El fitxer `requirements.txt` conté totes les dependències del projecte, com el
 Django==5.1
 psycopg2-binary==2.9.9
 djangorestframework==3.15.2
+python-dotenv==1.2.4
 ```
 
 **Instal·lar totes les dependències d'una vegada:**
@@ -150,8 +151,9 @@ pip freeze > requirements.txt
 ### Instal·lació manual de les dependències
 
 ```bash
-python3 -m pip install django==5.1
-python3 -m pip install psycopg2-binary
+pip install django==5.1
+pip install psycopg2-binary
+pip install python-dotenv
 ```
 
 ### Docker per a PostgreSQL en local
@@ -176,31 +178,6 @@ Engegar el contenidor:
 ```bash
 docker compose up -d
 ```
-Aturar contenidor:
-
-```bash
-docker compose stop
-```
-
-Eliminar contenidor:
-
-```bash
-docker compose down
-```
-Aturar i eliminar contenidor i eliminar volums:
-
-```bash
-docker compose down -v
-```
-
-#### Resum comandes Docker
-
-| Comanda | Contenidors | Xarxes | Volums |
-|---|---|---|---|
-| `docker compose up -d` | es creen i s'engeguen | es creen (si no existeixen) | es creen o es reutilitzen |
-| `docker compose stop` | aturats (es conserven) | es conserven | es conserven |
-| `docker compose down` | eliminats | eliminades | es conserven |
-| `docker compose down -v` | eliminats | eliminades | **eliminats** |
 
 ---
 
@@ -227,20 +204,21 @@ git config --global user.email "el_vostre@email.com"
 ### Flux de treball habitual
 
 ```bash
-# 1. Clonar un repositori nou
-git clone < url-repositori >
+# 1. Inicialitzar un repositori nou
+git init
 
 # 2. Veure l'estat actual dels fitxers
 git status
 
 # 3. Afegir fitxers al staging area (preparat per guardar)
 git add nom_fitxer.py
+git add .   # Afegir tots els fitxers modificats
 
 # 4. Guardar els canvis amb un missatge descriptiu
 git commit -m "Afegit model de producte i migracions"
 
 # 5. Pujar els canvis al repositori remot (GitHub)
-git push
+git push origin nom-branca
 ```
 
 ### Treball amb branques
@@ -255,7 +233,13 @@ git checkout -b feature/login
 git branch
 
 # Canviar a una branca existent
-git switch main
+git checkout main
+
+# Fusionar una branca amb main (des de main)
+git merge feature/login
+
+# Pujar una branca nova al remot
+git push -u origin feature/login
 ```
 
 **Convenció de noms de branques:**
@@ -283,20 +267,15 @@ db.sqlite3
 
 ## 4. Estructura del projecte
 
-Quan es crea un projecte Django s'usa una de les segÜents comandes:
+Quan es crea un projecte Django s'usa la comanda:
 
 ```bash
-# Comanda recomanasda
-django-admin startproject nom_projecte
-
-# Comanda alternativa
 django-admin startproject nom_projecte .
 ```
 
-> - **Sense punt:** es crea una carpeta `nom_projecte/` i, a dins, `manage.py` i una subcarpeta `nom_projecte/` amb la configuració.
-> - **Amb punt (`.`):** `manage.py` i la carpeta de configuració `nom_projecte/` es creen directament al directori actual, sense la carpeta exterior.  
+> El punt `.` al final crea el projecte al directori actual sense crear una subcarpeta extra.
 
-Estructura resultant després d'usar la comanda sense punt:
+Estructura resultant:
 
 ```
 nom_projecte/
@@ -340,7 +319,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'app1.apps.App1Config',    # ← La nostra aplicació. El nom App1 és teÒric, depèn del nom de l'aplicació que li hagueu posat (mirar punt 6)
+    'app1.apps.App1Config',    # ← La nostra aplicació
 ]
 ```
 
@@ -385,13 +364,46 @@ TEMPLATES = [
 
 ### Variables sensibles amb variables d'entorn
 
-Les credencials no s'han de pujar mai a Git. S'usa un fitxer `.env`:
+Les credencials no s'han de pujar mai a Git. Es guarden en un fitxer `.env` a l'arrel del projecte (que és al `.gitignore`) i `settings.py` les llegeix com a variables d'entorn.
+
+#### El fitxer `.env`
+
+```
+# .env
+DJANGO_SECRET_KEY=una-clau-llarga-i-aleatoria
+DEBUG=True
+DB_NAME=nom_bd
+DB_USER=usuari
+DB_PASSWORD=contrasenya
+DB_HOST=127.0.0.1
+DB_PORT=5432
+```
+
+Format: una variable per línia, `NOM=valor`, sense espais al voltant de l'`=` i sense cometes.
+
+#### Carregar el `.env` amb python-dotenv
+
+`os.environ` només conté les variables d'entorn del sistema: **Python no llegeix el fitxer `.env` automàticament**. Per això s'usa la llibreria `python-dotenv`, que llegeix el `.env` i afegeix les seves variables a `os.environ`.
+
+Instal·lació (i afegir-la al `requirements.txt`):
+
+```bash
+pip install python-dotenv
+```
+
+A l'inici de `settings.py` es crida `load_dotenv()` **abans** de llegir cap variable:
 
 ```python
 # settings.py
 import os
+from pathlib import Path
+from dotenv import load_dotenv
 
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'clau-per-defecte-dev')
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+load_dotenv(BASE_DIR / '.env')  # Llegeix el .env de l'arrel del projecte i en posa les variables a os.environ
+
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'clau-per-defecte-dev') # Agafa la clau secreta de la variable d'entorn DJANGO_SECRET_KEY. Si no la troba agafa els valor per defecte que és literalment 'clau-per-defecte-dev'.
 DEBUG = os.environ.get('DEBUG', 'True') == 'True'
 
 DATABASES = {
@@ -405,6 +417,13 @@ DATABASES = {
     }
 }
 ```
+
+**A tenir en compte:**
+
+- `load_dotenv()` **no sobreescriu** les variables que ja existeixen al sistema. Així, en producció (servidor, Docker...) les variables es poden definir directament a l'entorn i tenen prioritat sobre el `.env`.
+- Totes les variables es llegeixen com a **text**. Per això `DEBUG` es compara amb `'True'`: si no, `os.environ.get('DEBUG')` retornaria la cadena `'False'`, que Python considera certa.
+- Els valors per defecte (el segon argument de `os.environ.get`) queden escrits al codi i, per tant, a Git. Només serveixen per a desenvolupament. Si es vol que el projecte no arrenqui sense la clau, s'usa `os.environ['DJANGO_SECRET_KEY']`, que dona error si la variable no existeix.
+- És habitual pujar a Git un fitxer `.env.example` amb els noms de les variables però sense valors reals, perquè la resta de l'equip sàpiga quines ha de definir.
 
 ---
 
@@ -532,7 +551,6 @@ def crear_usuari(request):
         return redirect('llista_usuaris')   # Redirigeix per name de url
     return render(request, 'formulari.html', {})
 ```
-
 ---
 
 ## 9. Plantilles — Templates
