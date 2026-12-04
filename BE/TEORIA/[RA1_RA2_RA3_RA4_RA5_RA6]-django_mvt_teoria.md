@@ -378,8 +378,13 @@ DB_PASSWORD=contrasenya
 DB_HOST=127.0.0.1
 DB_PORT=5432
 ```
+**Format**: una variable per línia, `NOM=valor`, sense espais al voltant de l'`=` i sense cometes.
 
-Format: una variable per línia, `NOM=valor`, sense espais al voltant de l'`=` i sense cometes.
+**Per a què serveix la secret key:** Django la fa servir per signar dades: cookies de sessió, tokens CSRF, enllaços de restabliment de contrasenya, etc. Per això:
+- **En desenvolupament** el valor no importa.
+- **En producció** ha de ser llarga, aleatòria i secreta. Qui la conegui pot falsificar sessions.
+- **Si la canvies**, les sessions i els tokens que ja existien deixen de ser vàlids i els usuaris han de tornar a iniciar sessió. A la base de dades no es perd res.
+
 
 #### Carregar el `.env` amb python-dotenv
 
