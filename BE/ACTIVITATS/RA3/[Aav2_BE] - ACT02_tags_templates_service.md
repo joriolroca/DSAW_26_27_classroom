@@ -80,11 +80,11 @@ Substitueix el contingut de `models.py` de l'aplicació per un model de nom **`L
 | `autor` | `CharField` | màxim 100 caràcters |
 | `any_publicacio` | `PositiveSmallIntegerField` | — |
 | `isbn` | `CharField` | màxim 13 caràcters, **únic** |
-| `pagines` | `PositiveIntegerField` | — |
+| `pagines` | `PositiveIntegerField` | afegir com a paràmetre `default=0` |
 | `descripcio` | `TextField` | pot quedar buit (`blank=True`) |
 | `genere` | `CharField` | màxim 20 caràcters, amb `choices` (taula de sota) |
 | `disponible` | `BooleanField` | per defecte `True` |
-| `data_addicio` | `DateTimeField` | s'ha d'omplir automàticament en crear el llibre |
+| `data_addicio` | `DateTimeField` | afegir com a paràmetre `db_default=TransactionNow()` |
 
 Opcions del camp `genere`:
 
@@ -97,6 +97,14 @@ Opcions del camp `genere`:
 
 A més, el model ha de tenir un mètode `__str__` que retorni el títol i l'autor del llibre (per exemple: `1984 - George Orwell`).
 
+Cal afegir l'import de `TransactionNow`:
+
+```python
+from django.contrib.postgres.functions import TransactionNow
+```
+
+> Teoria: §10, *Valor per defecte a la base de dades: `db_default`*.
+
 ### 1.2 Crear i aplicar les migracions
 
 ```bash
@@ -104,7 +112,7 @@ python manage.py makemigrations
 python manage.py migrate
 ```
 
-> **Nota:** com que ja tenies un model de l'ACT01, `makemigrations` pot preguntar-te quin valor per defecte vols donar als camps nous de les files que ja existeixen. Llegeix bé el missatge abans de respondre: per a `data_addicio` pots triar l'opció 1 i escriure `timezone.now`.
+> **Nota:** com que ja tenies un model de l'ACT01, `makemigrations` pot preguntar-te quin valor per defecte vols donar als camps nous de les files que ja existeixen. Llegeix bé el missatge abans de respondre. Per a `data_addicio` no t'ho hauria de preguntar: si ho fa, revisa que hagis escrit `db_default=TransactionNow()` i no només `TransactionNow()`.
 
 Obre el fitxer de migració nou que s'ha creat a la carpeta `migrations/` i comprova que hi surten tots els camps. Després entra al **pgAdmin** i comprova que la taula existeix i té les columnes que esperaves.
 
@@ -113,7 +121,7 @@ Obre el fitxer de migració nou que s'ha creat a la carpeta `migrations/` i comp
 Entra al pgAdmin i afegeix manualment **5 llibres** de prova amb gèneres i disponibilitats variades (com a mínim un de no disponible).
 
 > **Atenció:** algunes opcions del model només les aplica Django, no la base de dades. Quan insereixes directament al pgAdmin, Django no intervé, i per això:
-> - `data_addicio`: `auto_now_add` no s'aplica i la columna és obligatòria (`NOT NULL`). Cal omplir-la tu, per exemple amb `now()`.
+> - `data_addicio`: aquest camp sí que l'omple la base de dades (`db_default`). Si no hi poses res, s'hi desa la data i hora actuals.
 > - `descripcio`: `blank=True` no vol dir que pugui ser `NULL`. Si no hi vols posar res, deixa-hi un text buit (`''`).
 > - `genere`: la base de dades no comprova les `choices`. Escriu només les claus de la taula d'opcions (`ficcio`, `no_ficcio`, `tecnic`, `infantil`), no el text que es mostra (`Ficció`...). Si no, el filtre de la Part 5 no funcionarà.
 
@@ -121,7 +129,7 @@ Entra al pgAdmin i afegeix manualment **5 llibres** de prova amb gèneres i disp
 
 1. Quina diferència hi ha entre `CharField` i `TextField`? Per què `descripcio` és un `TextField`?
 2. Què creus que passa si intentes crear dos llibres amb el mateix `isbn`?
-3. Quin paràmetre has fet servir a `data_addicio` per omplir-lo automàticament? Quina diferència hi ha entre `auto_now_add` i `auto_now`?
+3. Quin paràmetre has fet servir a `data_addicio` per omplir-lo automàticament? Quina diferència hi ha entre `db_default` i `auto_now_add`? (Pista: qui posa la data en cada cas quan insereixes una fila des del pgAdmin?)
 4. Quin tipus de columna ha creat PostgreSQL per a `any_publicacio` i per a `genere`? (Mira-ho al pgAdmin.)
 
 ---

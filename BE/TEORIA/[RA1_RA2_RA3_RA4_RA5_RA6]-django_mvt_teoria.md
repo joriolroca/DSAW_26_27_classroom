@@ -783,6 +783,26 @@ data = models.DateTimeField(auto_now_add=True)  # Es posa automàticament en cre
 actualitzat = models.DateTimeField(auto_now=True)  # S'actualitza en cada save()
 ```
 
+### Valor per defecte a la base de dades: `db_default` (Informatiu: No es preguntarà)
+
+`default`, `auto_now_add` i `auto_now` els aplica **Django** quan es desa un objecte des del codi. La base de dades no en sap res: si s'insereix una fila directament (per exemple, des del pgAdmin), cal omplir el camp a mà.
+
+Amb `db_default` (des de Django 5.0), el valor per defecte el posa la **base de dades** (`DEFAULT` de la columna). A PostgreSQL es pot fer servir `TransactionNow()` per guardar la data i hora actuals:
+
+```python
+from django.contrib.postgres.functions import TransactionNow
+
+class Llibre(models.Model):
+    ...
+    data_addicio = models.DateTimeField(db_default=TransactionNow())
+```
+
+- **S'ha de posar com a `db_default=`**, no com a primer paràmetre: `DateTimeField(TransactionNow())` no dona error, però Django ho interpreta com el `verbose_name` i el camp es queda sense valor per defecte.
+- **Files que ja existeixen:** quan s'afegeix el camp a una taula amb dades, `makemigrations` no pregunta cap valor per defecte, perquè la base de dades ja omple la columna.
+- **Insercions des del pgAdmin:** si no s'omple la columna, la base de dades hi posa la data i hora actuals.
+
+> `TransactionNow()` només funciona amb PostgreSQL. Per a qualsevol base de dades hi ha `Now()` (`from django.db.models.functions import Now`), que es fa servir igual: `db_default=Now()`.
+
 ### Relacions entre models
 
 #### ForeignKey (molts a un)
