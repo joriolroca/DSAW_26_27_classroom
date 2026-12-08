@@ -1373,7 +1373,7 @@ def detall_usuari(request, pk):
 
 ---
 
-## 15. Allotjament de la base de dades
+## 15. Allotjament de la base de dades (No entra a l'examen. És opcional)
 
 ### Opció recomanada: Neon (PostgreSQL gratuït)
 
