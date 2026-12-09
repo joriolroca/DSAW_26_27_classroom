@@ -984,12 +984,12 @@ usuari.carnet.numero
 
 #### Resum de les relacions
 
-| Relació | Camp | On es posa | A la base de dades | Accés |
-|---|---|---|---|---|
-| Molts a un | `ForeignKey` | Al model del costat "molts" | Columna `categoria_id` | `producte.categoria` |
-| Un a molts | Cap (accés invers de la `ForeignKey`) | No s'escriu | La mateixa columna | `categoria.productes.all()` / `categoria.producte_set.all()` |
-| Molts a molts | `ManyToManyField` | A qualsevol dels dos models | Taula intermèdia | `article.etiquetes.all()` / `etiqueta.article_set.all()` |
-| Un a un | `OneToOneField` | Al model que depèn de l'altre | Columna `usuari_id` única | `carnet.usuari` / `usuari.carnet` |
+| Relació | Exemple | Camp a Django | On es posa | A la BD | Accés |
+|---|---|---|---|---|---|
+| **Molts a un** (*ManyToOne*) | Molts productes → una categoria | `ForeignKey` | Al model del costat "molts" (`Producte`) | Columna `categoria_id` a `producte` | `producte.categoria` |
+| **Un a molts** (*OneToMany*) | Una categoria → molts productes | **Cap**: és la cara inversa de la `ForeignKey` | No s'escriu | La mateixa columna `categoria_id` | `categoria.productes.all()` / `categoria.producte_set.all()` |
+| **Molts a molts** (*ManyToMany*) | Articles ↔ etiquetes | `ManyToManyField` | A qualsevol dels dos models | Taula intermèdia `article_etiquetes` | `article.etiquetes.all()` / `etiqueta.article_set.all()` |
+| **Un a un** (*OneToOne*) | Un usuari → un carnet (o un perfil) | `OneToOneField` | Al model que depèn de l'altre (`Carnet`, `Perfil`) | Columna `usuari_id` **única** | `carnet.usuari` / `usuari.carnet` (sense `.all()`; excepció si no en té) |
 
 ### Model d'usuari de Django
 
