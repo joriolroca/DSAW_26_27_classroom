@@ -921,7 +921,7 @@ article                 nom_app_article_etiquetes           etiqueta
 - La taula intermèdia es diu `nom_app_model_camp` (per exemple, `blog_article_etiquetes`). No cal escriure cap model per a ella.
 - El `ManyToManyField` es pot posar a **qualsevol** dels dos models: a la base de dades el resultat és el mateix.
 - **No té `on_delete`.** Si s'elimina un article, Django només esborra les seves files de la taula intermèdia: les etiquetes no s'eliminen.
-- Per permetre que no en tingui cap, es fa servir `blank=True`. `null=True` no serveix de res en un `ManyToManyField`.
+- **Un article sense cap etiqueta.** A la base de dades sempre és possible: simplement no hi ha cap fila seva a la taula intermèdia. El que controla `blank=True` és la **validació** (formularis, admin, `full_clean()`): sense `blank=True`, un formulari obliga a triar com a mínim una etiqueta. `null=True` no té cap efecte en un `ManyToManyField` (no hi ha cap columna que pugui ser `NULL`), i Django avisa amb `fields.W340` si es posa.
 - També accepta `related_name`. Si no es posa, l'accés invers és `etiqueta.article_set.all()`.
 
 **Consultes amb ManyToMany:**
