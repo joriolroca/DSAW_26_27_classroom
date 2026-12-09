@@ -995,11 +995,13 @@ usuari.carnet.numero
 
 Django porta un model d'usuari integrat (`auth_user`) amb camps com `username`, `password`, `email`, `is_staff`, `is_superuser`...
 
-**Crear usuari, grup i rol des del panel d'administració:**
+**Crear un superusuari des del terminal** (usuari amb `is_staff` i `is_superuser`):
 
 ```bash
 python manage.py createsuperuser
 ```
+
+Els usuaris normals es creen des del codi amb `User.objects.create_user()`, que desa la contrasenya xifrada.
 
 **Ampliar el model d'usuari de Django amb un `OneToOneField`** (vegeu *OneToOneField (un a un)*):
 
