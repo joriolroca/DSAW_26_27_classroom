@@ -805,9 +805,37 @@ class Llibre(models.Model):
 
 ### Relacions entre models
 
-#### ForeignKey (molts a un)
+Hi ha tres camps per relacionar models:
+
+| Relació | Camp de Django | Exemple |
+|---|---|---|
+| **Molts a un** (*ManyToOne*) i **un a molts** (*OneToMany*) | `ForeignKey` | Molts productes pertanyen a una categoria |
+| **Molts a molts** (*ManyToMany*) | `ManyToManyField` | Un article té moltes etiquetes i una etiqueta és a molts articles |
+| **Un a un** (*OneToOne*) | `OneToOneField` | Cada usuari té un sol carnet |
+
+**Com saber quin tipus de relació és?** Fes-te dues preguntes. Per exemple, amb productes i categories:
+1. *Un producte quantes categories té?* → **una**.
+2. *Una categoria quants productes té?* → **molts**.
+
+| Respostes | Relació | Camp |
+|---|---|---|
+| Una i molts | Molts a un / un a molts | `ForeignKey` al model que ha respost "una" (`Producte`) |
+| Molts i molts | Molts a molts | `ManyToManyField` |
+| Una i una | Un a un | `OneToOneField` |
+
+#### ForeignKey (molts a un i un a molts)
 
 Una relació **ForeignKey** significa que molts registres d'una taula apunten a un registre d'una altra. Per exemple: molts productes pertanyen a una categoria.
+
+**Molts a un i un a molts són la mateixa relació**, vista des de cada costat:
+
+| Vista des de… | Nom | Què veu | A Django |
+|---|---|---|---|
+| El producte (el costat "molts") | **Molts a un** | **Una** categoria | El camp `ForeignKey`: `producte.categoria` |
+| La categoria (el costat "un") | **Un a molts** | **Molts** productes | No s'escriu cap camp: Django crea l'accés invers, `categoria.productes.all()` |
+
+- A Django no existeix cap camp `OneToManyField` ni `ManyToOneField`: tot es fa amb `ForeignKey`.
+- La `ForeignKey` es posa **sempre** al model del costat "molts" (`Producte`), perquè és on hi ha la columna a la base de dades. Una categoria no pot guardar una llista d'ids de productes en una sola columna.
 
 ```python
 class Categoria(models.Model):
@@ -829,14 +857,20 @@ class Producte(models.Model):
         return self.nom
 ```
 
+- **A la base de dades**, la taula `producte` té una columna `categoria_id` amb l'id de la categoria. A Python, `producte.categoria` retorna l'objecte `Categoria` sencer, i `producte.categoria_id`, només el número.
+- **`related_name`** és el nom per anar de la categoria als seus productes (`categoria.productes.all()`). Si no es posa, Django fa servir el nom del model en minúscula seguit de `_set`: `categoria.producte_set.all()`.
+- **`on_delete` és obligatori.** Diu què passa amb els productes quan s'elimina la seva categoria.
+
 **`on_delete` opcions:**
 
-| Opció | Comportament |
-|---|---|
-| `CASCADE` | Elimina els registres fills |
-| `PROTECT` | Impedeix eliminar si té fills |
-| `SET_NULL` | Posa `null` al camp (cal `null=True`) |
-| `SET_DEFAULT` | Posa el valor per defecte |
+| Opció | Comportament | Quan es fa servir | Requisit |
+|---|---|---|---|
+| `CASCADE` | Elimina els registres fills | Els fills no tenen sentit sense el pare (les línies d'una comanda) | — |
+| `PROTECT` | Impedeix eliminar si té fills | Dades que no han de desaparèixer mentre s'utilitzin (categories, autors) | — |
+| `SET_NULL` | Posa `null` al camp | La relació és opcional (un llibre prestat a algú, o a ningú) | Cal `null=True` |
+| `SET_DEFAULT` | Posa el valor per defecte | Hi ha un valor "comodí" (una categoria "Sense categoria") | Cal `default=` |
+
+Cada `ForeignKey` té el seu `on_delete`. Si un model té dues relacions, cadascuna pot tenir una opció diferent.
 
 **Consultes amb ForeignKey:**
 
@@ -869,7 +903,24 @@ class Article(models.Model):
         return self.titol
 ```
 
-Django crea automàticament una taula intermèdia a la base de dades.
+Django crea automàticament una **taula intermèdia** a la base de dades. Cap de les dues taules no pot tenir una columna amb l'altra, perquè hi hauria d'haver molts ids en una sola columna. La taula intermèdia guarda una fila per a cada parella (article, etiqueta):
+
+```
+article                 nom_app_article_etiquetes           etiqueta
+┌────┬─────────┐        ┌────┬────────────┬─────────────┐    ┌────┬────────┐
+│ id │ titol   │        │ id │ article_id │ etiqueta_id │    │ id │ nom    │
+├────┼─────────┤        ├────┼────────────┼─────────────┤    ├────┼────────┤
+│ 1  │ Django  │◄───────│ 1  │ 1          │ 1           │───►│ 1  │ web    │
+│ 2  │ Python  │◄───────│ 2  │ 1          │ 2           │───►│ 2  │ python │
+└────┴─────────┘        │ 3  │ 2          │ 2           │    └────┴────────┘
+                        └────┴────────────┴─────────────┘
+```
+
+- La taula intermèdia es diu `nom_app_model_camp` (per exemple, `blog_article_etiquetes`). No cal escriure cap model per a ella.
+- El `ManyToManyField` es pot posar a **qualsevol** dels dos models: a la base de dades el resultat és el mateix.
+- **No té `on_delete`.** Si s'elimina un article, Django només esborra les seves files de la taula intermèdia: les etiquetes no s'eliminen.
+- Per permetre que no en tingui cap, es fa servir `blank=True`. `null=True` no serveix de res en un `ManyToManyField`.
+- També accepta `related_name`. Si no es posa, l'accés invers és `etiqueta.article_set.all()`.
 
 **Consultes amb ManyToMany:**
 
@@ -890,6 +941,54 @@ etiqueta = Etiqueta.objects.get(id=1)
 articles = etiqueta.article_set.all()
 ```
 
+- Des dels **dos** costats es fa servir el mateix: `.all()`, `.add()`, `.remove()`, `.count()`…
+- `add()` i `remove()` desen directament a la base de dades: no cal fer `save()`.
+
+#### OneToOneField (un a un)
+
+Cada registre d'una taula es relaciona amb **un sol** registre de l'altra, i al revés. Per exemple, cada usuari pot tenir un carnet, i cada carnet és d'un sol usuari:
+
+```python
+class Carnet(models.Model):
+    numero = models.CharField(max_length=10, unique=True)
+    usuari = models.OneToOneField(
+        Usuari,
+        on_delete=models.CASCADE,    # Si s'elimina l'usuari, s'elimina el carnet
+        related_name='carnet',
+    )
+
+    def __str__(self):
+        return f"Carnet {self.numero}"
+```
+
+- **A la base de dades** és com una `ForeignKey` (una columna `usuari_id`), però **única**: dos carnets no poden ser del mateix usuari. Si s'intenta, es produeix un `IntegrityError`.
+- **`on_delete` és obligatori** i funciona igual que a la `ForeignKey`.
+- El camp es posa al model que **depèn** de l'altre (el carnet no té sentit sense usuari).
+- **Quan es fa servir:** per a dades opcionals o d'una altra part del sistema, o per ampliar un model que no es pot modificar, com el `User` de Django (vegeu `Perfil` a *Model d'usuari de Django*).
+
+**Consultes amb OneToOne:**
+
+```python
+carnet = Carnet.objects.get(numero='B-0001')
+usuari = carnet.usuari      # Un objecte, no una llista
+
+usuari.carnet               # Un objecte: sense .all()
+usuari.carnet.numero
+```
+
+- Des dels dos costats s'obté **un objecte**, mai una llista: `usuari.carnet`, no `usuari.carnet.all()`.
+- Si no es posa `related_name`, l'accés invers és el nom del model en minúscula, **sense** `_set`: `usuari.carnet`.
+- Si l'usuari no té carnet, `usuari.carnet` **no** retorna `None`: llança l'excepció `RelatedObjectDoesNotExist` (és un `Carnet.DoesNotExist`).
+
+#### Resum de les relacions
+
+| Relació | Camp | On es posa | A la base de dades | Accés |
+|---|---|---|---|---|
+| Molts a un | `ForeignKey` | Al model del costat "molts" | Columna `categoria_id` | `producte.categoria` |
+| Un a molts | Cap (accés invers de la `ForeignKey`) | No s'escriu | La mateixa columna | `categoria.productes.all()` / `categoria.producte_set.all()` |
+| Molts a molts | `ManyToManyField` | A qualsevol dels dos models | Taula intermèdia | `article.etiquetes.all()` / `etiqueta.article_set.all()` |
+| Un a un | `OneToOneField` | Al model que depèn de l'altre | Columna `usuari_id` única | `carnet.usuari` / `usuari.carnet` |
+
 ### Model d'usuari de Django
 
 Django porta un model d'usuari integrat (`auth_user`) amb camps com `username`, `password`, `email`, `is_staff`, `is_superuser`...
@@ -900,7 +999,7 @@ Django porta un model d'usuari integrat (`auth_user`) amb camps com `username`, 
 python manage.py createsuperuser
 ```
 
-**Usar el model d'usuari de Django com a ForeignKey:**
+**Ampliar el model d'usuari de Django amb un `OneToOneField`** (vegeu *OneToOneField (un a un)*):
 
 ```python
 from django.contrib.auth.models import User
