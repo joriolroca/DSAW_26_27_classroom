@@ -271,7 +271,7 @@ def detall_llibre(request, pk):
 
 def llista_autors(request):
     autors = services.obtenir_autors()
-    return render(request, 'llista_autors.html', {'autors': autors})
+    return render(request, 'llista_autors.html', {'autors': autors}) # Cal crear llista_autors.html (agafeu de base llista_llibre.html)
 
 def detall_autor(request, pk):
     try:
@@ -279,7 +279,7 @@ def detall_autor(request, pk):
     except ValueError:
         from django.http import Http404
         raise Http404("Autor no trobat")
-    return render(request, 'detall_autor.html', {'autor': autor})
+    return render(request, 'detall_autor.html', {'autor': autor}) # Cal crear detall_autor.html (agafeu de base detall_llibre.html)
 ```
 
 ### 4.2 Plantilla de detall d'un llibre
