@@ -773,6 +773,8 @@ usuari.get_rol_display()    # 'Alumne'
 | `ImageField()` | — | Imatge |
 | `FileField()` | — | Fitxer |
 
+> **FONT:** [Model Field](https://docs.djangoproject.com/en/6.1/ref/models/fields/#)
+
 **Opcions comunes:**
 
 ```python
