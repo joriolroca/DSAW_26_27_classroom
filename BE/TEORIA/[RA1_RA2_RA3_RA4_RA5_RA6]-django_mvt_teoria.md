@@ -1237,6 +1237,8 @@ class UsuariForm(forms.ModelForm):
 
 ### Tots els tipus de camps
 
+> **IMPORTANT** Aquest punt és merament informatiu. Per a les activitats es demana fer servir el ModelForm.
+
 ```python
 class FormulariComplet(forms.Form):
     # Text
@@ -1341,6 +1343,49 @@ class RegistreForm(forms.Form):
     )
 ```
 
+Independentment de si és un `CharField` o `EmailField` o `IntegerField`, etc. l'estructura de la validació dels camps és la mateixa. Si el camp ja té una validació pròpia (per exemple, `EmailField`), els validadors que s'hi afegeixen s'apliquen a més d'aquesta, i el valor ha de complir-les totes.
+
+#### Validadors al model
+
+Els `validators` també es poden posar als camps del **model**, amb la mateixa estructura. Qualsevol `ModelForm` d'aquest model els fa servir automàticament, sense haver de repetir-los al formulari:
+
+```python
+# nom_app/models.py
+from django.db import models
+from django.core.validators import RegexValidator
+
+class Usuari(models.Model):
+    nom = models.CharField(max_length=50)
+    codi_postal = models.CharField(
+        max_length=5,
+        validators=[
+            RegexValidator(
+                regex=r'^\d{5}$',
+                message='El codi postal ha de tenir exactament 5 dígits'
+            )
+        ]
+    )
+```
+
+```python
+# nom_app/forms.py
+class UsuariForm(forms.ModelForm):
+    class Meta:
+        model = Usuari
+        fields = ['nom', 'codi_postal']   # El codi postal ja es valida: no cal afegir res
+```
+
+- **Cal fer `makemigrations` i `migrate`.** Els validadors no canvien la base de dades, però Django genera una migració igualment.
+- **Només s'executen en validar un formulari** (`form.is_valid()`). Si es crea un objecte amb `objects.create()` o `save()` des del codi, no es comproven.
+
+#### On s'ha de posar cada validació a les activitats
+
+Hi ha diverses maneres de validar: `validators` al camp del formulari o al del model, `clean_<camp>()` i `clean()`. Totes funcionen tant amb `forms.Form` com amb `ModelForm`. **A les activitats del curs es fa així:**
+
+1. Es fan servir sempre formularis `ModelForm`.
+2. Les **expressions regulars** (`RegexValidator`) es posen als camps del **model**. Així la regla queda en un sol lloc.
+3. Els mètodes **`clean_<camp>()` o `clean()`** del `ModelForm` (vegeu l'apartat següent) es fan servir només quan la validació no es pot posar al model. Per exemple, quan cal comparar dos camps entre ells.
+
 ### Validació personalitzada amb `clean()`
 
 ```python
@@ -1370,6 +1415,8 @@ class UsuariForm(forms.ModelForm):
         return cleaned_data
 ```
 
+> **EN RESUM**: Tant amb `forms.Form` com amb `ModelForm` es pot validar amb validators i amb `clean()`. Amb un ModelForm, els validators normalment es posen al camp del model, i el formulari els fa servir automàticament. 
+
 ### Mètodes principals del formulari
 
 | Mètode | Descripció |
@@ -1380,7 +1427,7 @@ class UsuariForm(forms.ModelForm):
 | `form.errors` | Diccionari d'errors de validació |
 | `form.cleaned_data` | Dades vàlides després de `is_valid()` |
 
-### Vista amb formulari
+### Exemple d'un mètode view amb formulari
 
 ```python
 def crear_usuari(request):
