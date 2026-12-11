@@ -545,6 +545,42 @@ def crear_usuari(request):
         return render(request, 'formulari.html', {})
 ```
 
+#### Llegir les dades del formulari: `request.POST.get('nom')`
+
+- **`request`**: la petició HTTP que Django passa a la vista. Porta tot el que ha enviat el navegador.
+- **`request.POST`**: les dades d'un formulari enviat per POST (`<form method="POST">`). Es comporta com un diccionari: cada clau és el `name` d'un camp del formulari i el valor és el que ha escrit l'usuari.
+- **`.get('nom')`**: llegeix el valor del camp `nom`, igual que el `get` d'un diccionari de Python:
+  - Si el camp existeix, retorna el text escrit (per exemple, `'Marta'`).
+  - Si no existeix, retorna `None` i no dona error. En canvi, `request.POST['nom']` llança `MultiValueDictKeyError`.
+  - Es pot posar un valor per defecte: `request.POST.get('nom', '')`.
+
+La clau ha de coincidir amb l'atribut `name` del camp HTML:
+
+```html
+<form method="POST">
+    {% csrf_token %}
+    <input type="text" name="nom">
+    <button type="submit">Enviar</button>
+</form>
+```
+
+Si l'usuari escriu "Marta" i envia el formulari, a la vista `request.POST.get('nom')` val `'Marta'`.
+
+> **Atenció:**
+> - **`request.POST` no és el formulari, sinó les dades enviades.** Django rep les parelles clau-valor del navegador i les guarda en un objecte semblant a un diccionari (de tipus `QueryDict`). No té res a veure amb un formulari de Django (`forms.Form`), que és una classe que es defineix a `forms.py` (§12).
+> - **La clau és l'atribut `name` del camp HTML**, no el text de l'etiqueta ni l'`id`. `<input name="nom">` envia `nom=Marta`. Si el camp fos `<input name="nom_usuari">`, s'hauria de llegir amb `request.POST.get('nom_usuari')`.
+
+**`request.POST` vs. `request.GET`:**
+
+| | Llegeix | Exemple |
+|---|---|---|
+| `request.POST` | Dades d'un formulari amb `method="POST"` (van dins del cos de la petició) | Crear o modificar un registre |
+| `request.GET` | Dades d'un formulari amb `method="GET"` o paràmetres de la URL | `/cerca/?q=django` → `request.GET.get('q')` val `'django'` |
+
+> Si el formulari s'envia per GET però la vista llegeix `request.POST`, el valor sempre surt buit.
+
+> Llegir els camps un per un amb `request.POST.get(...)` és la manera manual. Al curs normalment es fan servir els formularis de Django (§12): `form = UsuariForm(request.POST)`, `form.is_valid()` i `form.cleaned_data['nom']`, que ja retornen les dades validades.
+
 ### Redirecció
 
 ```python
@@ -556,6 +592,32 @@ def crear_usuari(request):
         return redirect('llista_usuaris')   # Redirigeix per name de url
     return render(request, 'formulari.html', {})
 ```
+
+#### Per què `redirect` fa servir el `name` de la URL i no el path de la url?
+
+`'llista_usuaris'` no és el path, sinó el `name` que s'ha posat a la ruta a `urls.py` (§7):
+
+```python
+# nom_app/urls.py
+path('usuaris/', views.llista_usuaris, name='llista_usuaris'),
+```
+
+Quan es crida `redirect('llista_usuaris')`, Django busca a `urlpatterns` la ruta amb aquest `name`, en construeix el camí (`/usuaris/`) i respon al navegador perquè hi vagi.
+
+També funcionaria `redirect('/usuaris/')`, però no es fa així perquè:
+
+- **El camí només s'escriu en un lloc.** Si demà la ruta passa de `usuaris/` a `alumnes/`, només es canvia a `urls.py`. Totes les vistes que fan `redirect('llista_usuaris')` i totes les plantilles que fan `{% url 'llista_usuaris' %}` continuen funcionant. Amb el camí escrit a mà, caldria buscar-lo i canviar-lo a tot arreu.
+- **No cal saber el prefix de l'app.** Si l'app s'inclou al projecte amb `path('gestio/', include('nom_app.urls'))`, el camí real passa a ser `/gestio/usuaris/`. El `name` ja el té en compte; un camí escrit a mà s'hauria de corregir.
+- **Els errors es veuen de seguida.** Si el `name` no existeix, Django dona l'error `NoReverseMatch` i se sap què falla. Amb un camí mal escrit, l'usuari arriba a un 404 i l'error pot passar desapercebut.
+
+Si la ruta té paràmetres, es passen després del `name`:
+
+```python
+return redirect('detall_usuari', pk=usuari.id)   # → /usuari/5/
+```
+
+> És el mateix mecanisme que `{% url 'llista_usuaris' %}` a les plantilles (§9): sempre es fa referència a la URL pel seu `name`, mai pel camí.
+
 ---
 
 ## 9. Plantilles — Templates
