@@ -1596,6 +1596,107 @@ def detall_usuari(request, pk):
     return render(request, 'nom_app/detall.html', {'usuari': usuari})
 ```
 
+### Registre de logs
+
+Un **log** és un registre de què ha passat a l'aplicació: cada consulta, si ha anat bé i, si ha fallat, on ha fallat. Es guarda en un fitxer i permet trobar errors encara que l'usuari no els hagi vist o no els hagi explicat bé. Python porta el mòdul `logging`, i Django el configura des de `settings.py`.
+
+#### Configuració a `settings.py` (un fitxer per dia)
+
+```python
+# settings.py
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'detallat': {
+            # Data, nivell, fitxer, funció i línia on s'ha escrit el log
+            'format': '{asctime} {levelname} {module}.{funcName}:{lineno} {message}',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        'consola': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'detallat',
+        },
+        'fitxer_diari': {
+            'class': 'logging.handlers.TimedRotatingFileHandler',
+            'filename': BASE_DIR / 'logs' / 'nom_app.log',
+            'when': 'midnight',      # Un fitxer nou cada dia
+            'backupCount': 30,       # Es guarden els últims 30 dies
+            'encoding': 'utf-8',
+            'formatter': 'detallat',
+        },
+    },
+    'loggers': {
+        'nom_app': {                 # Nom del logger: el de l'aplicació
+            'handlers': ['consola', 'fitxer_diari'],
+            'level': 'INFO',         # Es registra INFO i tot el que és més greu
+        },
+    },
+}
+```
+
+- **`formatters`**: com s'escriu cada línia. `{module}.{funcName}:{lineno}` indica el fitxer, la funció i la línia on s'ha escrit el log.
+- **`handlers`**: on s'escriu. Aquí, a la consola i a un fitxer.
+- **`TimedRotatingFileHandler`** amb `when='midnight'`: cada dia a mitjanit el fitxer del dia es renombra amb la data (`nom_app.log.2026-12-11`) i se'n comença un de nou.
+- **La carpeta `logs/` s'ha de crear a mà** a l'arrel del projecte. Si no existeix, Django no arrenca (`Unable to configure handler 'fitxer_diari'`). Cal afegir-la al `.gitignore`: els logs no es pugen a Git.
+
+#### Nivells de log
+
+| Nivell | Quan usar-lo | Exemple |
+|---|---|---|
+| `INFO` | Tot ha anat bé | Consulta feta correctament |
+| `WARNING` | Situació inesperada però controlada | L'usuari demanat no existeix |
+| `ERROR` | Una operació ha fallat | La base de dades no respon |
+
+#### Registrar cada consulta al repositori
+
+Les consultes es fan a `repository.py`, així que és on es registren:
+
+```python
+# nom_app/repository.py
+import logging
+from .models import Usuari
+
+logger = logging.getLogger('nom_app')   # El mateix nom que a LOGGING
+
+def get_usuari_by_id(pk):
+    try:
+        usuari = Usuari.objects.get(id=pk)
+        logger.info(f"Consulta usuari id={pk}: correcta")
+        return usuari
+    except Usuari.DoesNotExist:
+        logger.warning(f"Consulta usuari id={pk}: no existeix")
+        return None
+    except Exception:
+        logger.exception(f"Consulta usuari id={pk}: error inesperat")
+        raise
+```
+
+- **`logger.exception()`** només es fa servir dins d'un `except`. Escriu el missatge amb nivell `ERROR` i hi afegeix la **traça completa**, amb el fitxer i la línia exactes on ha fallat.
+- Després es fa **`raise`** perquè l'error continuï fins a la vista. El log no amaga l'error, només el registra.
+
+Al fitxer `logs/nom_app.log` queda així:
+
+```
+2026-12-11 10:15:02,431 INFO repository.get_usuari_by_id:10 Consulta usuari id=3: correcta
+2026-12-11 10:15:40,118 WARNING repository.get_usuari_by_id:13 Consulta usuari id=99: no existeix
+2026-12-11 10:16:05,902 ERROR repository.get_usuari_by_id:16 Consulta usuari id=5: error inesperat
+Traceback (most recent call last):
+  File ".../nom_app/repository.py", line 9, in get_usuari_by_id
+    usuari = Usuari.objects.get(id=pk)
+  ...
+```
+
+**On es registra cada cosa:**
+
+| Capa | Què es registra |
+|---|---|
+| `repository.py` | Cada consulta: si ha anat bé (`info`), si no ha trobat res (`warning`) o si ha fallat (`exception`) |
+| `services.py` | Les regles de negoci que no es compleixen (`warning`) |
+| `views.py` | Normalment res: els errors ja s'han registrat a les capes de sota |
+
 ---
 
 ## 15. Allotjament de la base de dades (No entra a l'examen. És opcional)
@@ -1828,7 +1929,7 @@ python manage.py test
 | Tècnica | Ús |
 |---|---|
 | `print()` | Ràpid, però cal recordar treure'l abans de fer commit |
-| `logging` (vegeu `02_django_rest_framework_teoria.md` §9) | Persistent, amb nivells (`DEBUG`, `INFO`, `ERROR`) |
+| `logging` (vegeu §14, *Registre de logs*) | Persistent, amb nivells (`DEBUG`, `INFO`, `ERROR`) |
 | `breakpoint()` | Atura l'execució i obre una consola interactiva (`pdb`) en aquell punt exacte |
 | `DEBUG = True` a `settings.py` | Django mostra la traça completa de l'error al navegador (només en desenvolupament!) |
 
