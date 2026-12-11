@@ -665,6 +665,8 @@ Django té dos tipus de tags per treballar des de les plantilles:
     <li>No hi ha productes</li>
 {% endfor %}
 ```
+Font: [for](https://docs.djangoproject.com/en/6.1/ref/templates/builtins/#for), [if](https://docs.djangoproject.com/en/6.1/ref/templates/builtins/#if)
+
 
 **Filtres (helpers):** (Informatiu: No es preguntarà)
 
@@ -1194,6 +1196,14 @@ def llista_usuaris(request):
 
 ### Formulari basat en model (ModelForm)
 
+Un **`ModelForm`** és un formulari que Django genera automàticament a partir d'un model. En lloc de tornar a escriure cada camp a mà, s'indica a la classe `Meta` quin model fa servir (`model`) i quins camps vol mostrar (`fields`). Django:
+
+- crea un camp de formulari per a cada camp del model, amb el tipus adequat (per exemple, un `EmailField` del model dona un camp d'email);
+- aplica les validacions que ja té el model (`max_length`, `unique`, camps obligatoris...);
+- permet desar les dades a la BD directament amb `form.save()`, que crea o actualitza el registre.
+
+> Si el formulari no correspon a cap model (per exemple, un formulari de contacte), es fa servir `forms.Form` i els camps s'escriuen a mà (vegeu *Tots els tipus de camps*).
+
 ```python
 # nom_app/forms.py
 from django import forms
@@ -1217,6 +1227,13 @@ class UsuariForm(forms.ModelForm):
             'email': 'Correu electrònic',
         }
 ```
+
+`widgets` i `labels` són opcionals i només canvien com es veu el formulari:
+
+- **`widgets`**: indica quin element HTML es fa servir per a cada camp (`<input>`, `<select>`, `<textarea>`...) i permet afegir-hi atributs com `class` o `placeholder`.  
+    Font: [Widgets](https://docs.djangoproject.com/en/6.1/ref/forms/widgets/#module-django.forms.widgets)
+- **`labels`**: canvia el text de l'etiqueta que surt al costat de cada camp. Si no es posa, Django fa servir el nom del camp del model.  
+    Font: [Labels](https://docs.djangoproject.com/en/6.1/topics/forms/modelforms/#modelform)
 
 ### Tots els tipus de camps
 
