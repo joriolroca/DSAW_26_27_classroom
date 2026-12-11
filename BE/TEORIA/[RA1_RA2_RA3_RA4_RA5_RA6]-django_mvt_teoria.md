@@ -834,8 +834,6 @@ usuari.get_rol_display()    # 'Alumne'
 | `DateField()` | `LocalDate` | Data |
 | `DateTimeField()` | `LocalDateTime` | Data i hora |
 | `EmailField()` | `String` + validació | Email |
-| `ImageField()` | — | Imatge |
-| `FileField()` | — | Fitxer |
 
 > **FONT:** [Model Field](https://docs.djangoproject.com/en/6.1/ref/models/fields/#)
 
@@ -1253,10 +1251,6 @@ class FormulariComplet(forms.Form):
         label='Data de naixement'
     )
 
-    # Fitxer
-    foto = forms.ImageField(required=False, label='Foto de perfil')
-    document = forms.FileField(required=False, label='Document')
-
     # Select (llista desplegable)
     OPCIONS_ROL = [
         ('alumne', 'Alumne'),
@@ -1432,7 +1426,7 @@ class UsuariForm(forms.ModelForm):
 ```python
 def crear_usuari(request):
     if request.method == 'POST':
-        form = UsuariForm(request.POST, request.FILES)
+        form = UsuariForm(request.POST)
         if form.is_valid():
             form.save()
             return redirect('llista_usuaris')
@@ -1441,6 +1435,8 @@ def crear_usuari(request):
 
     return render(request, 'nom_app/formulari.html', {'formulari': form})
 ```
+
+> **Comprova-ho!**: En aquest punt hauries de tenir l'habilitat de poder explicar línia a línia què està passant al mètode crear_usuari.
 
 ---
 
