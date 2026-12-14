@@ -57,14 +57,14 @@ Django segueix el patró MVC però amb noms propis. Ho anomena **MVT** (Model–
 
 | MVC clàssic | Django MVT | Fitxer típic | Ús |
 |---|---|---|---|
-| **Model** | **Model** | `models.py` | Defineix les dades: cada classe és una taula i cada atribut, un camp. Inclou les relacions (`ForeignKey`, `ManyToManyField`) i les restriccions dels camps (`max_length`, `unique`…). |
+| **Model** | **Model** | `models.py` | Defineix les dades: cada classe és una taula i cada atribut, un camp. Inclou les relacions (`ForeignKey`, `ManyToManyField`) i les restriccions dels camps (`max_length`, `unique`…). No fa consultes: els mètodes del model només fan servir els camps del mateix objecte (`__str__`, `get_<camp>_display`). Les consultes van a `repository.py`. |
 | **View** | **Template** | `templates/*.html` | Decideix *com* es mostren les dades. Rep les dades de la vista i, amb `{{ }}` i `{% %}`, Django en genera l'HTML **al servidor**. No hi ha lògica de negoci. |
 | **Controller** | **View** | `views.py` | Rep la petició HTTP, llegeix els paràmetres i els formularis, crida el mètode del *service* que toca i retorna la resposta (`render`, `redirect`). Ha de ser curta. |
 | — | **URL** | `urls.py` | Associa cada URL amb la vista (views.py) que l'ha d'atendre. |
 | **Service** |  **Service** | `services.py` | Lògica de negoci: càlculs, regles i validacions que impliquen diverses dades. Llança excepcions de negoci si alguna cosa no es compleix. El *service* no sap com es consulten les dades. |
 | **Repository** | **Repository** | `repository.py` | Accés a dades: **NOMÉS** consultes ORM (`objects.filter(...)`, `get(...)`). |
 
-> **Services i repository no formen part del patró MVT ni MVC.** Django no els crea ni els exigeix: és una convenció que fem servir al curs (vegeu `01_django_mvt_teoria.md` 11) perquè les vistes no creixin. El flux és `views.py` → `services.py` → `repository.py` → `models.py`.
+> **Services i repository no formen part del patró MVT ni MVC.** Django no els crea ni els exigeix: és una convenció que fem servir al curs (vegeu §11) perquè les vistes no creixin. El flux és `views.py` → `services.py` → `repository.py` → `models.py`.
 
 > **Per a que el canvi de nom?** Django anomena "View" al que en MVC seria el Controller perquè, des del punt de vista de Django, la View decideix *quines dades* mostrar (responsabilitat del Controller en MVC pur). El Template s'ocupa de *com* mostrar-les (responsabilitat de la View en MVC pur).
 
@@ -1386,7 +1386,7 @@ Hi ha diverses maneres de validar: `validators` al camp del formulari o al del m
 class UsuariForm(forms.ModelForm):
     class Meta:
         model = Usuari
-        fields = ['nom', 'email', 'edat']
+        fields = ['nom', 'cognom', 'email', 'edat']
 
     def clean_edat(self):
         edat = self.cleaned_data.get('edat')
@@ -1396,8 +1396,8 @@ class UsuariForm(forms.ModelForm):
 
     def clean_email(self):
         email = self.cleaned_data.get('email')
-        if Usuari.objects.filter(email=email).exists():
-            raise forms.ValidationError('Aquest correu electrònic ja està registrat')
+        if not email.endswith('@institut.cat'):
+            raise forms.ValidationError('Ha de ser un correu de l\'institut')
         return email
 
     def clean(self):
@@ -1409,6 +1409,29 @@ class UsuariForm(forms.ModelForm):
         return cleaned_data
 ```
 
+> **Els mètodes `clean` no consulten la base de dades.** Només comproven les dades que arriben del formulari. Les consultes ORM van sempre a `repository.py` (§11).
+>
+> - **Valors que no es poden repetir** (com l'email): n'hi ha prou amb `unique=True` al camp del model. El `ModelForm` ja comprova a `is_valid()` que el valor no existeixi a la BD, i en editar no té en compte el registre que s'està editant. El missatge es pot canviar al model:
+>
+>   ```python
+>   email = models.EmailField(
+>       unique=True,
+>       error_messages={'unique': 'Aquest correu electrònic ja està registrat'}
+>   )
+>   ```
+>
+> - **Altres comprovacions que necessiten la BD**: es fan al servei (que fa servir el repositori) i, si llança una excepció de negoci, la vista la mostra al camp del formulari amb `form.add_error()`:
+>
+>   ```python
+>   # views.py
+>   if form.is_valid():
+>       try:
+>           services.crear_usuari(form.cleaned_data)
+>           return redirect('llista_usuaris')
+>       except DadesDuplicades as e:
+>           form.add_error('email', str(e))   # L'error surt al camp email
+>   ```
+
 > **EN RESUM**: Tant amb `forms.Form` com amb `ModelForm` es pot validar amb validators i amb `clean()`. Amb un ModelForm, els validators normalment es posen al camp del model, i el formulari els fa servir automàticament. 
 
 ### Mètodes principals del formulari
@@ -1419,6 +1442,7 @@ class UsuariForm(forms.ModelForm):
 | `form.save()` | Guarda el formulari a la BD (només ModelForm) |
 | `form.save(commit=False)` | Crea l'objecte però no el guarda. Permet modificar-lo abans |
 | `form.errors` | Diccionari d'errors de validació |
+| `form.add_error('camp', 'missatge')` | Afegeix un error a un camp des de la vista |
 | `form.cleaned_data` | Dades vàlides després de `is_valid()` |
 
 ### Exemple d'un mètode view amb formulari
