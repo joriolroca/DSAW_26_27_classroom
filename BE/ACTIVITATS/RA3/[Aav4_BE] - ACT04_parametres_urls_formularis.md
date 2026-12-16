@@ -121,6 +121,22 @@ class LlibreForm(forms.ModelForm):
 
 ### 1.2 Formulari d'autor
 
+Primer, afegiu el camp `pseudonim` al model `Autor`:
+
+```python
+# catalog/models.py — model Autor
+pseudonim = models.CharField(max_length=100, unique=True, null=True, blank=True)
+```
+
+```bash
+python manage.py makemigrations
+python manage.py migrate
+```
+
+> El pseudònim és opcional (`blank=True`) però no es pot repetir (`unique=True`). Cal `null=True` perquè els autors sense pseudònim es guardin com a `NULL` i no com a text buit (`''`): dos `NULL` no es consideren iguals, però dos `''` sí, i el segon autor sense pseudònim donaria error de duplicat.
+
+Després, creeu el formulari:
+
 ```python
 class AutorForm(forms.ModelForm):
     telefon_contacte = forms.CharField(
@@ -136,12 +152,14 @@ class AutorForm(forms.ModelForm):
 
     class Meta:
         model = Autor
-        fields = ['nom', 'cognom', 'nacionalitat', 'data_naixement']
+        fields = ['nom', 'cognom', 'pseudonim', 'nacionalitat', 'data_naixement']
         widgets = {
             'data_naixement': forms.DateInput(attrs={'type': 'date', 'class': 'form-input'}),
         }
 
     def clean(self):
+        # super().clean() executa el clean() del ModelForm (la classe pare) i retorna cleaned_data.
+        # Només hi ha els camps que han passat la seva validació: per això es fa servir .get().
         cleaned_data = super().clean()
         nom = cleaned_data.get('nom', '')
         cognom = cleaned_data.get('cognom', '')
@@ -151,6 +169,17 @@ class AutorForm(forms.ModelForm):
 ```
 
 > **Recordeu:** el criteri del curs és que els `RegexValidator` van als camps del **model** (teoria §12). Tot i així, segons les necessitats del projecte, és viable declarar un camp només al `ModelForm`, com `telefon_contacte`, quan el valor s'ha de validar però **no cal guardar-lo a la BD** (per exemple: "repeteix la contrasenya" o "accepto les condicions"). Aquests camps es validen i queden a `cleaned_data`, però `form.save()` no els desa perquè el model no els té.
+
+### 1.3 Prova: per què cal `super().clean()`
+
+Aquesta prova no cal documentar-la ni s'avalua: serveix per entendre què fa `super().clean()`.
+
+1. Creeu dos autors amb el **mateix pseudònim**. Què passa?
+2. A `AutorForm.clean()`, canvieu `cleaned_data = super().clean()` per `cleaned_data = self.cleaned_data` i torneu a crear un autor amb un pseudònim repetit. Què passa ara?
+3. Torneu a posar `cleaned_data = super().clean()`.
+4. Creeu dos autors **sense** pseudònim. Hi ha cap error?
+
+> **Per què passa:** el `clean()` de `ModelForm` (dins de Django, no al vostre codi) és qui activa la comprovació dels camps `unique=True` del model. Si sobreescriviu `clean()` sense cridar `super().clean()`, el formulari no comprova el pseudònim i l'error arriba a la base de dades en fer `form.save()` (`IntegrityError`, error 500).
 
 ---
 

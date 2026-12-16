@@ -1421,6 +1421,11 @@ class UsuariForm(forms.ModelForm):
         return cleaned_data
 ```
 
+**Què fa `super().clean()`:**
+- `UsuariForm` hereta de `ModelForm`, que ja té un mètode `clean()`. En escriure `def clean(self):` se sobreescriu, i `super().clean()` executa primer el `clean()` de la classe pare (com `super().preu_amb_iva()` a `python_basics.md`, §13).
+- Retorna el diccionari `cleaned_data` amb els camps que **han passat** la seva validació. Si un camp ha fallat (per exemple, l'edat fora de rang), **no hi és**.
+- Per això es fa servir `cleaned_data.get('nom')` (retorna `None` si no hi és) i es comprova `if nom and cognom` abans de comparar-los. Amb `cleaned_data['nom']` sortiria un `KeyError`.
+
 > **Els mètodes `clean` no consulten la base de dades.** Només comproven les dades que arriben del formulari. Les consultes ORM van sempre a `repository.py` (§11).
 >
 > - **Valors que no es poden repetir** (com l'email): n'hi ha prou amb `unique=True` al camp del model. El `ModelForm` ja comprova a `is_valid()` que el valor no existeixi a la BD, i en editar no té en compte el registre que s'està editant. El missatge es pot canviar al model:
