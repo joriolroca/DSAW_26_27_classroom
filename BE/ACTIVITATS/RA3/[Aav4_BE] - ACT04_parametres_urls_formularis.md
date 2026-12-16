@@ -199,6 +199,27 @@ def editar_llibre(request, pk):
 ```html
 {% extends 'base.html' %}
 
+{% block content %}
+<h1>{{ accio }}</h1>
+<form method="POST">
+    {% csrf_token %}
+    {{ formulari.as_p }}
+    <button type="submit">Guardar</button>
+</form>
+{% endblock %}
+```
+
+- `{{ formulari.as_p }}` mostra cada camp dins d'un `<p>`, amb la seva etiqueta (`label`) i el seu `widget`.
+- Si el formulari té errors, `as_p` els mostra a sobre del camp que ha fallat. Hi surten els camps obligatoris buits i també els missatges dels `RegexValidator` del model (per exemple, l'ISBN incorrecte).
+- La mateixa plantilla serveix per crear i per editar: el títol surt de la variable `accio` que li passa la vista.
+
+### Opcional — Plantilla amb estils
+
+Aquesta part **no és obligatòria**. És per a qui vulgui veure com es controla a mà l'aspecte del formulari des de les plantilles de Django. Si la proveu, substituïu el contingut de `formulari_llibre.html` per aquest:
+
+```html
+{% extends 'base.html' %}
+
 {% block title %}{{ accio }}{% endblock %}
 
 {% block content %}
@@ -233,6 +254,8 @@ def editar_llibre(request, pk):
     </form>
 {% endblock %}
 ```
+
+Fixeu-vos en tot el que cal fer per canviar només l'aspecte: recórrer els camps un per un amb `{% for field in formulari %}`, escriure l'etiqueta, el camp i els errors de cada camp, i posar els estils dins de l'HTML. Amb les plantilles de Django, donar estil a un formulari és laboriós. Quan es treballa amb JavaScript al client (com fareu a la part de frontend), aquesta mena de coses (mostrar l'error al costat del camp, pintar-lo de vermell, amagar-lo quan es corregeix…) és molt més senzilla.
 
 ---
 
