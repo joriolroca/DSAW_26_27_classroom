@@ -547,3 +547,7 @@ Sóc alumne de 2n de DAW i estic aprenent Python (ja sé programar en Java). Cre
 ```text
 Sóc alumne de 2n de DAW i estic aprenent Python (ja sé programar en Java). Crea'm 15 exercicis on cada un sigui un fragment de codi Python que dona un error: `SyntaxError`, `IndentationError`, `NameError`, `UnboundLocalError`, `TypeError`, `IndexError`, `KeyError` o `AttributeError`. Per a cada fragment he de dir quin error dona, per què i com es corregeix. Fes servir codi semblant al d'una aplicació web (productes, usuaris, estoc, notes). Numera els exercicis i ordena'ls de més fàcil a més difícil. Barreja exercicis d'escriure codi, de predir què mostra un codi i de trobar l'error. No em donis les solucions fins que t'escrigui "solucions"; llavors, dona-les amb una explicació curta de cada una.
 ```
+
+---
+
+> **Autoria:** teoria elaborada pel professorat del mòdul. La versió actual s'ha revisat i ampliat amb l'ajuda d'eines d'IA generativa, a partir de les indicacions i la revisió del professor. El contingut final l'ha validat el professorat.
