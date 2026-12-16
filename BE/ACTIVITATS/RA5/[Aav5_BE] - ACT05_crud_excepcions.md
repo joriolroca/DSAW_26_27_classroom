@@ -334,6 +334,9 @@ urlpatterns = [
 
 ---
 
+## IMPORTANT: 
+Abans de fer la **part 6** es recomana fer el video. El video és per veure el que heu fet voslatres. La part 6 pot donar-vos errors i impedir-vos fer el video
+
 ## Part 6 — Ús de la IA (obligatori)
 
 ### Tasca per a la IA
