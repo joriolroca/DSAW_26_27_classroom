@@ -133,6 +133,8 @@ class Llibre(models.Model):
         ordering = ['titol']
 ```
 
+> **`class Meta` i `ordering`:** `class Meta` no defineix cap camp, sinó opcions del model. `ordering` indica l'**ordre per defecte** dels resultats: `Autor.objects.all()` retorna els autors ordenats per cognom i, si coincideix, per nom, sense haver d'escriure `order_by()` a cada consulta. Aquest ordre també s'aplica als desplegables dels formularis (per exemple, el `select` d'autors). Amb un `-` davant l'ordre és descendent (`['-any_publicacio']`), i una consulta amb `order_by()` el pot canviar puntualment.
+
 ---
 
 ## Part 2 — Migracions

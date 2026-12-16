@@ -834,6 +834,26 @@ usuari.get_rol_display()    # 'Alumne'
 <p>Rol: {{ usuari.get_rol_display }}</p>
 ```
 
+### Opcions del model: `class Meta` i `ordering`
+
+`class Meta` va dins del model i no defineix cap camp, sinó **opcions del model**. La més habitual és `ordering`, l'**ordre per defecte** dels resultats:
+
+```python
+class Usuari(models.Model):
+    nom = models.CharField(max_length=50)
+    cognom = models.CharField(max_length=50)
+    ...
+
+    class Meta:
+        ordering = ['cognom', 'nom']   # per cognom i, si coincideix, per nom
+```
+
+- `Usuari.objects.all()` retorna els usuaris ja ordenats, sense haver d'escriure `order_by()` a cada consulta. Aquest ordre també s'aplica als desplegables dels formularis (per exemple, un `select` d'usuaris).
+- Amb un `-` davant, l'ordre és descendent: `ordering = ['-data_creacio']` (els més recents primer).
+- Una consulta amb `order_by()` el pot canviar puntualment: `Usuari.objects.order_by('edat')`.
+
+> No s'ha de confondre amb el `class Meta` d'un `ModelForm` (§12): el del model defineix opcions del model (`ordering`); el del formulari diu de quin model és el formulari i quins camps mostra (`model`, `fields`).
+
 ### Tipus de camps principals
 
 | Camp | Equivalent Java | Descripció |
