@@ -387,3 +387,7 @@ Implementa el codi que et dóna la IA.
 2. Quan uses `{% extends %}`, quin bloc has de definir perquè el contingut de la plantilla filla es mostri dins de la plantilla pare? Què passa si no el defineixes?
 3. La IA ha usat `request.GET.get('genere')` o alguna altra manera per obtenir el paràmetre? Busca la diferència entre `request.GET.get()` i `request.GET['clau']`.
 4. Modifica el filtre perquè si no s'especifica cap gènere, es mostrin tots els llibres.
+
+---
+
+> **Autoria:** activitat elaborada pel professorat del mòdul. La versió actual s'ha revisat i ampliat amb l'ajuda d'eines d'IA generativa, a partir de les indicacions i la revisió del professor. El contingut final l'ha validat el professorat.

@@ -373,3 +373,7 @@ Demana a la IA:
 2. Quina diferència hi ha entre `on_delete=CASCADE` i `on_delete=PROTECT`? En quins casos usaries cada un?
 3. La taula de la relació ManyToMany, qui la crea? Com s'anomena a la base de dades?
 4. Modifica la consulta de la IA per filtrar només els autors que tinguin més de 2 llibres.
+
+---
+
+> **Autoria:** activitat elaborada pel professorat del mòdul. La versió actual s'ha revisat i ampliat amb l'ajuda d'eines d'IA generativa, a partir de les indicacions i la revisió del professor. El contingut final l'ha validat el professorat.

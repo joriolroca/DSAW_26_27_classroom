@@ -352,3 +352,6 @@ Demana a la IA:
 3. `messages.success()` i `messages.error()` afegeixen missatges a una "sessió". Explica breument com funciona el sistema de sessions a Django (on es guarden les dades).
 4. Prova d'eliminar un autor que té llibres associats. Que passa? Per a que serveix `on_delete=PROTECT` al model?
 
+---
+
+> **Autoria:** activitat elaborada pel professorat del mòdul. La versió actual s'ha revisat i ampliat amb l'ajuda d'eines d'IA generativa, a partir de les indicacions i la revisió del professor. El contingut final l'ha validat el professorat.

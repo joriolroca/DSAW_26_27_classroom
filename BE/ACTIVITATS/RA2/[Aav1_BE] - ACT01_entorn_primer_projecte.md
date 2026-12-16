@@ -412,3 +412,6 @@ Al finalitzar l'activitat, l'alumne hauria de saber:
 - Treballar amb plantilles Django
 - Entendre el circuit de connexió entre les urls i les vistes.
 
+---
+
+> **Autoria:** activitat elaborada pel professorat del mòdul. La versió actual s'ha revisat i ampliat amb l'ajuda d'eines d'IA generativa, a partir de les indicacions i la revisió del professor. El contingut final l'ha validat el professorat.
