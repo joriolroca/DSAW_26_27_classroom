@@ -303,6 +303,40 @@ def llista_llibres(request):
     {% endif %}
 </form>
 ```
+> **Un detall que pot confondre:**  
+Aquest formulari és HTML pur: no és un `forms.Form` ni un `ModelForm` de Django. No es valida amb `is_valid()` ni té `cleaned_data`: la vista llegeix directament `request.GET`. Per a una cerca senzilla no cal res més. Els formularis de Django es fan servir per crear i editar llibres, perquè allà sí que cal validar les dades.
+
+> **Com es connecta amb la vista:**  
+Cada `name` de l'HTML es converteix en una clau de `request.GET`:  
+`input name="q"`       →  /llibres/?q=django   →  request.GET.get('q', '')     → cerca  
+`select name="estat"`  →  &estat=prestat       →  request.GET.get('estat', '') → estat_filtre  
+La vista llegeix els dos valors, filtra els llibres i els torna a enviar a la plantilla dins del context (`cerca`, `estat_filtre`). Aquesta última part és important per entendre el formulari.
+
+**Les parts més difícils del formulari:**  
+1. `action="{% url 'llista_llibres' %}"`
+El formulari s'envia a la mateixa vista que mostra la llista. No hi ha cap vista de "cerca" a part: `llista_llibres` fa les dues feines. Si arriba sense paràmetres, mostra tots els llibres. Si arriba amb q o estat, els filtra.
+
+2. `value="{{ cerca }}"`
+Serveix perquè el text no s'esborri després de cercar. Quan l'usuari prem "Cercar", la pàgina es torna a carregar de zero. Sense aquest value, el quadre de text sortiria buit i l'usuari no sabria què ha cercat. La vista li torna el text a la variable cerca i la plantilla el posa al quadre.
+
+3. `{% for valor, etiqueta in estats %}`
+És la part que més costa. estats és Llibre.Estat.choices, que és una llista de tuples: 
+[('disponible', 'Disponible'), ('prestat', 'Prestat'), ('reservat', 'Reservat'), ('baixa', 'Baixa')]
+
+A cada volta del bucle, la tupla es separa en dues variables:
+- valor ('prestat'): el que es guarda a la BD i viatja a la URL;
+- etiqueta ('Prestat'): el que veu l'usuari al desplegable.
+
+Per tant, el bucle genera aquest HTML:
+
+`<option value="disponible">Disponible</option>`  
+`<option value="prestat">Prestat</option>`  
+...
+
+Els estats no s'escriuen a mà a l'HTML: surten del model. Si demà s'hi afegeix un estat nou, apareix sol al desplegable.
+
+4. `{% if estat_filtre == valor %}selected{% endif %}`
+És el mateix que el punt 2, però per al desplegable: fa que l'opció triada continuï seleccionada després de cercar. Per a cada opció es compara el valor amb el que ha triat l'usuari. Si coincideixen, s'escriu selected dins de l'`<option>`, i el navegador mostra aquella opció marcada.
 
 ---
 

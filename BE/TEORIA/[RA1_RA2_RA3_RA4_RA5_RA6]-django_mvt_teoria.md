@@ -579,6 +579,18 @@ Si l'usuari escriu "Marta" i envia el formulari, a la vista `request.POST.get('n
 
 > Si el formulari s'envia per GET però la vista llegeix `request.POST`, el valor sempre surt buit.
 
+**Quan s'ha de fer servir GET i quan POST?**
+
+| | GET | POST |
+|---|---|---|
+| Què fa | **Llegeix** dades (cercar, filtrar, ordenar) | **Canvia** dades a la BD (crear, modificar, eliminar) |
+| On van les dades | A la URL: `/llibres/?q=django&estat=prestat` | Dins del cos de la petició, no es veuen a la URL |
+| `{% csrf_token %}` | No cal | Obligatori |
+| Es pot desar als preferits o compartir? | Sí: la URL ja porta la cerca | No |
+| Què passa si es recarrega la pàgina (F5) | Es repeteix la cerca, sense cap problema | El navegador avisa que reenviarà les dades: es podria crear el registre dues vegades |
+
+> **Regla:** si el formulari només consulta, GET; si canvia dades, POST. Una cerca és el cas típic de GET (per exemple, Google fa `google.com/search?q=...`).
+
 > Llegir els camps un per un amb `request.POST.get(...)` és la manera manual. Al curs normalment es fan servir els formularis de Django (§12): `form = UsuariForm(request.POST)`, `form.is_valid()` i `form.cleaned_data['nom']`, que ja retornen les dades validades.
 
 ### Redirecció
