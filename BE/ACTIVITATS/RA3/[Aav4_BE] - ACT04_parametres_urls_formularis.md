@@ -150,6 +150,8 @@ class AutorForm(forms.ModelForm):
         return cleaned_data
 ```
 
+> **Recordeu:** el criteri del curs és que els `RegexValidator` van als camps del **model** (teoria §12). Tot i així, segons les necessitats del projecte, és viable declarar un camp només al `ModelForm`, com `telefon_contacte`, quan el valor s'ha de validar però **no cal guardar-lo a la BD** (per exemple: "repeteix la contrasenya" o "accepto les condicions"). Aquests camps es validen i queden a `cleaned_data`, però `form.save()` no els desa perquè el model no els té.
+
 ---
 
 ## Part 2 — Vistes de creació i edició
